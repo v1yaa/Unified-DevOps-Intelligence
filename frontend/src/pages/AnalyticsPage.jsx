@@ -76,8 +76,11 @@ export default function AnalyticsPage() {
   };
 
   useEffect(() => {
-    // Initial auto-load
-    handleRunAnalytics();
+    // Initial auto-load analytics on page mount
+    const timer = setTimeout(() => {
+      handleRunAnalytics();
+    }, 500);
+    return () => clearTimeout(timer);
   }, []);
 
   // Compute anomalies by severity for bar chart
