@@ -323,7 +323,7 @@ export default function MonitoringPage() {
 
       {activeTab === 'grafana' && (
         <>
-          <div style={{ display: 'flex', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
             <a
               href="http://localhost:3001"
               target="_blank"
@@ -332,93 +332,15 @@ export default function MonitoringPage() {
               style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
             >
               <ExternalLink size={14} />
-              Open Grafana in New Tab (localhost:3001)
+              Grafana Dashboard (localhost:3001)
             </a>
-            <span style={{ color: 'var(--text-secondary)', fontSize: '12px', alignSelf: 'center' }}>
-              Default credentials: admin / admin
-            </span>
-          </div>
-
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">Grafana Dashboard Preview</h3>
-              <span className="badge badge-info">Live Data</span>
-            </div>
-            <iframe
-              src="http://localhost:3001/d/e9f749f2-5731-458e-aa5b-d0705279a545/devops-backend-metrics"
-              style={{
-                width: '100%',
-                height: '600px',
-                border: '1px solid var(--border-color)',
-                borderRadius: '8px',
-                background: '#161b22',
-              }}
-              frameBorder="0"
-              title="Grafana DevOps Dashboard"
-            />
-          </div>
-
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">Available Dashboards</h3>
-            </div>
-            <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div
-                style={{
-                  padding: '10px 12px',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '6px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <span style={{ fontSize: '13px' }}>📊 DevOps Backend Metrics (Live)</span>
-                <a href="http://localhost:3001/d/e9f749f2-5731-458e-aa5b-d0705279a545/devops-backend-metrics" target="_blank" rel="noopener noreferrer" style={{ color: '#f96316', textDecoration: 'none' }}>
-                  View →
-                </a>
-              </div>
-              <div
-                style={{
-                  padding: '10px 12px',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '6px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <span style={{ fontSize: '13px' }}>🚀 CI/CD Pipeline Metrics</span>
-                <a href="http://localhost:3001/api/dashboards/uid/cicd-metrics" target="_blank" rel="noopener noreferrer" style={{ color: '#f96316', textDecoration: 'none' }}>
-                  View →
-                </a>
-              </div>
-              <div
-                style={{
-                  padding: '10px 12px',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '6px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <span style={{ fontSize: '13px' }}>📈 Application Performance</span>
-                <a href="http://localhost:3001/api/dashboards/uid/app-perf" target="_blank" rel="noopener noreferrer" style={{ color: '#f96316', textDecoration: 'none' }}>
-                  View →
-                </a>
-              </div>
-            </div>
           </div>
         </>
       )}
 
       {activeTab === 'prometheus' && (
         <>
-          <div style={{ display: 'flex', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
             <a
               href="http://localhost:9090"
               target="_blank"
@@ -427,47 +349,8 @@ export default function MonitoringPage() {
               style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
             >
               <ExternalLink size={14} />
-              Open Prometheus in New Tab (localhost:9090)
+              Prometheus (localhost:9090)
             </a>
-          </div>
-
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">Prometheus Query Interface</h3>
-              <span className="badge badge-info">Time-series TSDB</span>
-            </div>
-            <iframe
-              src="http://localhost:9090"
-              style={{
-                width: '100%',
-                height: '600px',
-                border: '1px solid var(--border-color)',
-                borderRadius: '8px',
-                background: '#fff',
-              }}
-              frameBorder="0"
-              title="Prometheus"
-            />
-          </div>
-
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">Common Prometheus Metrics</h3>
-            </div>
-            <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <code style={{ padding: '10px', background: 'var(--bg-secondary)', borderRadius: '4px', fontSize: '11px', overflow: 'auto', color: '#58a6ff' }}>
-                up{'{job="backend"}'} # Backend service availability
-              </code>
-              <code style={{ padding: '10px', background: 'var(--bg-secondary)', borderRadius: '4px', fontSize: '11px', overflow: 'auto', color: '#3fb950' }}>
-                process_resident_memory_bytes # Container memory usage
-              </code>
-              <code style={{ padding: '10px', background: 'var(--bg-secondary)', borderRadius: '4px', fontSize: '11px', overflow: 'auto', color: '#bc8cff' }}>
-                container_cpu_usage_seconds_total # CPU time accumulation
-              </code>
-              <code style={{ padding: '10px', background: 'var(--bg-secondary)', borderRadius: '4px', fontSize: '11px', overflow: 'auto', color: '#f0883e' }}>
-                http_request_duration_seconds # Latency distribution
-              </code>
-            </div>
           </div>
         </>
       )}
