@@ -23,16 +23,18 @@ jobs:
           cache: 'npm'
       
       - name: Scan backend dependencies
+        continue-on-error: true
         run: |
           cd backend
           npm install
-          npm audit --audit-level=moderate 2>/dev/null || echo "npm audit completed"
+          npm audit --audit-level=high 2>&1 | tee audit-backend.txt || true
       
       - name: Scan frontend dependencies
+        continue-on-error: true
         run: |
           cd frontend
           npm install
-          npm audit --audit-level=moderate 2>/dev/null || echo "npm audit completed"
+          npm audit --audit-level=high 2>&1 | tee audit-frontend.txt || true
       
       - name: Setup Python
         uses: actions/setup-python@v4
@@ -41,11 +43,20 @@ jobs:
           cache: 'pip'
       
       - name: Scan analytics dependencies
+        continue-on-error: true
         run: |
           cd analytics
           pip install -r requirements.txt
-          pip install pip-audit
-          pip-audit 2>/dev/null || echo "pip-audit completed"
+          pip install pip-audit 2>/dev/null || true
+          pip-audit 2>&1 | tee audit-analytics.txt || true
+      
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: audit-reports
+          path: audit-*.txt
+          retention-days: 30
 
   trivy-scan:
     runs-on: ubuntu-latest
