@@ -1,0 +1,248 @@
+pipeline {
+    agent any
+
+    environment {
+        APP_NAME = 'unified-devops-intelligence'
+        DOCKER_REGISTRY = 'registry.example.com'
+        IMAGE_TAG = "${env.BUILD_NUMBER}-${env.GIT_COMMIT?.take(7) ?: 'latest'}"
+        STAGING_HOST = 'staging.example.com'
+        PRODUCTION_HOST = 'production.example.com'
+        BACKEND_API = 'http://localhost:5000'
+    }
+
+    options {
+        timeout(time: 60, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    triggers {
+        githubPush()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                script {
+                    env.GIT_COMMIT_MSG = sh(script: 'git log -1 --pretty=%B', returnStdout: true).trim()
+                    env.GIT_AUTHOR = sh(script: 'git log -1 --pretty=%an', returnStdout: true).trim()
+                    echo "Commit: ${env.GIT_COMMIT_MSG} by ${env.GIT_AUTHOR}"
+                }
+            }
+        }
+
+        stage('Install') {
+            parallel {
+                stage('Install Backend') {
+                    steps {
+                        dir('backend') {
+                            sh 'npm ci'
+                        }
+                    }
+                }
+                stage('Install Frontend') {
+                    steps {
+                        dir('frontend') {
+                            sh 'npm ci'
+                        }
+                    }
+                }
+                stage('Install Analytics') {
+                    steps {
+                        dir('analytics') {
+                            sh 'pip install -r requirements.txt'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Lint') {
+            parallel {
+                stage('Lint Backend') {
+                    steps {
+                        dir('backend') {
+                            sh 'npm run lint'
+                        }
+                    }
+                }
+                stage('Lint Frontend') {
+                    steps {
+                        dir('frontend') {
+                            sh 'npm run lint'
+                        }
+                    }
+                }
+                stage('Lint Analytics') {
+                    steps {
+                        dir('analytics') {
+                            sh 'python -m flake8 . --max-line-length=120 --exclude=venv,__pycache__'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Test') {
+            parallel {
+                stage('Test Backend') {
+                    steps {
+                        dir('backend') {
+                            sh 'npm test -- --coverage --forceExit'
+                        }
+                    }
+                    post {
+                        always {
+                            publishTestResults testResultsPattern: 'backend/coverage/junit.xml'
+                            publishCoverage adapters: [istanbulCoberturaAdapter('backend/coverage/cobertura-coverage.xml')]
+                        }
+                    }
+                }
+                stage('Test Frontend') {
+                    steps {
+                        dir('frontend') {
+                            sh 'npm test -- --coverage --watchAll=false'
+                        }
+                    }
+                }
+                stage('Test Analytics') {
+                    steps {
+                        dir('analytics') {
+                            sh 'python -m pytest tests/ -v --junitxml=test-results.xml'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            parallel {
+                stage('Build Backend Image') {
+                    steps {
+                        sh "docker build -f docker/Dockerfile.backend -t ${DOCKER_REGISTRY}/${APP_NAME}-backend:${IMAGE_TAG} ."
+                        sh "docker tag ${DOCKER_REGISTRY}/${APP_NAME}-backend:${IMAGE_TAG} ${DOCKER_REGISTRY}/${APP_NAME}-backend:latest"
+                    }
+                }
+                stage('Build Frontend Image') {
+                    steps {
+                        sh "docker build -f docker/Dockerfile.frontend -t ${DOCKER_REGISTRY}/${APP_NAME}-frontend:${IMAGE_TAG} ."
+                        sh "docker tag ${DOCKER_REGISTRY}/${APP_NAME}-frontend:${IMAGE_TAG} ${DOCKER_REGISTRY}/${APP_NAME}-frontend:latest"
+                    }
+                }
+                stage('Build Analytics Image') {
+                    steps {
+                        sh "docker build -f docker/Dockerfile.analytics -t ${DOCKER_REGISTRY}/${APP_NAME}-analytics:${IMAGE_TAG} ."
+                        sh "docker tag ${DOCKER_REGISTRY}/${APP_NAME}-analytics:${IMAGE_TAG} ${DOCKER_REGISTRY}/${APP_NAME}-analytics:latest"
+                    }
+                }
+            }
+        }
+
+        stage('Trivy Scan') {
+            steps {
+                script {
+                    def images = [
+                        "${DOCKER_REGISTRY}/${APP_NAME}-backend:${IMAGE_TAG}",
+                        "${DOCKER_REGISTRY}/${APP_NAME}-frontend:${IMAGE_TAG}",
+                        "${DOCKER_REGISTRY}/${APP_NAME}-analytics:${IMAGE_TAG}"
+                    ]
+                    images.each { image ->
+                        sh """
+                            trivy image \
+                              --severity HIGH,CRITICAL \
+                              --exit-code 0 \
+                              --format json \
+                              --output trivy-report-${image.split('/').last().replaceAll(':', '-')}.json \
+                              ${image}
+                        """
+                    }
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'trivy-report-*.json', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Push Images') {
+            when { branch 'main' }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'docker-registry-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh "echo ${DOCKER_PASS} | docker login ${DOCKER_REGISTRY} -u ${DOCKER_USER} --password-stdin"
+                    sh "docker push ${DOCKER_REGISTRY}/${APP_NAME}-backend:${IMAGE_TAG}"
+                    sh "docker push ${DOCKER_REGISTRY}/${APP_NAME}-frontend:${IMAGE_TAG}"
+                    sh "docker push ${DOCKER_REGISTRY}/${APP_NAME}-analytics:${IMAGE_TAG}"
+                    sh "docker push ${DOCKER_REGISTRY}/${APP_NAME}-backend:latest"
+                    sh "docker push ${DOCKER_REGISTRY}/${APP_NAME}-frontend:latest"
+                    sh "docker push ${DOCKER_REGISTRY}/${APP_NAME}-analytics:latest"
+                }
+            }
+        }
+
+        stage('Deploy Staging') {
+            when { branch 'main' }
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'staging-ssh-key', keyFileVariable: 'SSH_KEY')]) {
+                    sh """
+                        ssh -i ${SSH_KEY} -o StrictHostKeyChecking=no deploy@${STAGING_HOST} '
+                            cd /opt/unified-devops-intelligence && \
+                            IMAGE_TAG=${IMAGE_TAG} docker-compose pull && \
+                            IMAGE_TAG=${IMAGE_TAG} docker-compose up -d --remove-orphans
+                        '
+                    """
+                }
+            }
+        }
+
+        stage('Health Check') {
+            when { branch 'main' }
+            steps {
+                script {
+                    retry(5) {
+                        sleep(time: 10, unit: 'SECONDS')
+                        sh "curl -f http://${STAGING_HOST}:5000/health"
+                        sh "curl -f http://${STAGING_HOST}:8000/health"
+                        sh "curl -f http://${STAGING_HOST}:3000/"
+                    }
+                }
+            }
+        }
+
+        stage('Deploy Production') {
+            when { branch 'main' }
+            input {
+                message 'Deploy to production?'
+                ok 'Deploy'
+                parameters {
+                    string(name: 'DEPLOY_REASON', defaultValue: 'Routine deployment', description: 'Reason for deployment')
+                }
+            }
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'production-ssh-key', keyFileVariable: 'SSH_KEY')]) {
+                    sh """
+                        ssh -i ${SSH_KEY} -o StrictHostKeyChecking=no deploy@${PRODUCTION_HOST} '
+                            cd /opt/unified-devops-intelligence && \
+                            IMAGE_TAG=${IMAGE_TAG} docker-compose pull && \
+                            IMAGE_TAG=${IMAGE_TAG} docker-compose up -d --remove-orphans
+                        '
+                    """
+                }
+                sh "curl -f http://${PRODUCTION_HOST}:5000/health"
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        success {
+            echo "✅ Pipeline succeeded for build ${IMAGE_TAG}"
+        }
+        failure {
+            echo "❌ Pipeline failed for build ${IMAGE_TAG}"
+        }
+    }
+}
