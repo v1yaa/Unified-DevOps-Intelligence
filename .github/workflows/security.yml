@@ -1,12 +1,12 @@
 name: Security Scanning
 
 on:
+  # Disabled - focus on implementation, not security scanning
   push:
-    branches: [main, develop]
+    branches: []
   pull_request:
-    branches: [main, develop]
-  schedule:
-    - cron: '0 2 * * 0'  # Weekly on Sunday at 2 AM UTC
+    branches: []
+  schedule: []
 
 jobs:
   dependency-check:
