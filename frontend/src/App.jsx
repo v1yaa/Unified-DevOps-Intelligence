@@ -54,11 +54,11 @@ function AppLayout() {
             {/* ── Project 1: Cloud-Native DevOps ─────────────────── */}
             {/* Module 1 — Cloud-Native Application Deployment */}
             <Route path="/p1/deployments" element={<DeploymentsPage />} />
-            {/* Module 2 — Big Data Analytics & Visualization */}
-            <Route path="/p1/analytics"   element={<AnalyticsPage />} />
-            {/* Module 3 — CI/CD Pipeline + Monitoring (two views) */}
+            {/* Module 2 — Automated CI/CD and Cloud Monitoring */}
             <Route path="/p1/pipeline"    element={<PipelinePage />} />
             <Route path="/p1/monitoring"  element={<MonitoringPage />} />
+            {/* Module 3 — Big Data Performance Analytics */}
+            <Route path="/p1/analytics"   element={<AnalyticsPage />} />
             {/* Overview for P1 */}
             <Route path="/p1"             element={<Navigate to="/p1/deployments" replace />} />
             <Route path="/p1/settings"    element={<SettingsPage />} />

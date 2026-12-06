@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Cloud,
@@ -10,12 +10,7 @@ import {
   Shield,
   Brain,
   Activity,
-  Server,
-  CheckCircle,
-  AlertCircle,
 } from 'lucide-react';
-import ModuleStatus from '../components/ModuleStatus';
-import RealtimeMetricsWidget from '../components/RealtimeMetricsWidget';
 
 const PROJECT_1_MODULES = [
   {
@@ -23,24 +18,24 @@ const PROJECT_1_MODULES = [
     color: '#58a6ff',
     label: 'Module 1',
     title: 'Cloud-Native Application Deployment',
-    desc: 'Container orchestration, Docker workloads, environment rollout, and health probing',
+    desc: 'Container orchestration, deployment management, health probing',
     path: '/p1/deployments',
-  },
-  {
-    icon: BarChart3,
-    color: '#3fb950',
-    label: 'Module 2',
-    title: 'Big Data Performance Analytics & Visualization',
-    desc: 'Pandas + SciPy statistical engine, 500-record telemetry batch, Z-score anomaly detection',
-    path: '/p1/analytics',
   },
   {
     icon: Activity,
     color: '#bc8cff',
-    label: 'Module 3',
+    label: 'Module 2',
     title: 'Automated CI/CD and Cloud Monitoring',
-    desc: 'Multi-stage pipeline simulation, Prometheus metrics, real-time telemetry dashboards',
+    desc: 'CI/CD pipeline execution, real-time performance metrics',
     path: '/p1/pipeline',
+  },
+  {
+    icon: BarChart3,
+    color: '#3fb950',
+    label: 'Module 3',
+    title: 'Big Data Performance Analytics',
+    desc: 'Anomaly detection, performance recommendations, statistical analysis',
+    path: '/p1/analytics',
   },
 ];
 
@@ -73,41 +68,6 @@ const PROJECT_2_MODULES = [
 
 export default function ProjectSelector() {
   const navigate = useNavigate();
-  const [systemStatus, setSystemStatus] = useState({
-    backend: 'healthy',
-    analytics: 'healthy',
-    database: 'healthy',
-  });
-
-  useEffect(() => {
-    const checkSystemHealth = async () => {
-      try {
-        const [backendRes, analyticsRes] = await Promise.allSettled([
-          fetch('http://localhost:5001/health', { method: 'HEAD' }),
-          fetch('http://localhost:8000/health', { method: 'HEAD' }),
-        ]);
-
-        setSystemStatus({
-          backend: backendRes.status === 'fulfilled' && backendRes.value?.ok ? 'healthy' : 'error',
-          analytics: analyticsRes.status === 'fulfilled' && analyticsRes.value?.ok ? 'healthy' : 'error',
-          database: 'healthy', // Assuming DB is healthy if backend is
-        });
-      } catch (err) {
-        console.error('Health check failed:', err);
-      }
-    };
-
-    checkSystemHealth();
-    const interval = setInterval(checkSystemHealth, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const getStatusBadge = (status) => {
-    if (status === 'healthy') {
-      return <CheckCircle size={12} style={{ color: '#3fb950' }} />;
-    }
-    return <AlertCircle size={12} style={{ color: '#f85149' }} />;
-  };
 
   return (
     <div
@@ -128,50 +88,8 @@ export default function ProjectSelector() {
         </h1>
       </div>
       <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '32px', textAlign: 'center' }}>
-        Select a project to explore its modules and live demonstration outputs
+        Select a project to explore its modules
       </p>
-
-      {/* System Status Banner */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '20px',
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '8px',
-          padding: '12px 16px',
-          marginBottom: '32px',
-          width: '100%',
-          maxWidth: '1100px',
-          fontSize: '12px',
-        }}
-      >
-        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>System Health:</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {getStatusBadge(systemStatus.backend)}
-          <span style={{ color: systemStatus.backend === 'healthy' ? '#3fb950' : '#f85149' }}>
-            Backend {systemStatus.backend === 'healthy' ? '✓' : '✗'}
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {getStatusBadge(systemStatus.analytics)}
-          <span style={{ color: systemStatus.analytics === 'healthy' ? '#3fb950' : '#f85149' }}>
-            Analytics {systemStatus.analytics === 'healthy' ? '✓' : '✗'}
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {getStatusBadge(systemStatus.database)}
-          <span style={{ color: systemStatus.database === 'healthy' ? '#3fb950' : '#f85149' }}>
-            Database {systemStatus.database === 'healthy' ? '✓' : '✗'}
-          </span>
-        </div>
-      </div>
-
-      {/* Real-time Metrics Widget */}
-      <div style={{ width: '100%', maxWidth: '1100px', marginBottom: '32px' }}>
-        <RealtimeMetricsWidget />
-      </div>
 
       <div
         style={{
